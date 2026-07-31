@@ -5,7 +5,14 @@
   import suncalc from "suncalc"
   import getHemisphere from "$lib/getHemisphere"
   import gsap from "gsap"
-  
+  import { page } from "$app/stores"
+  import type { PageData } from "./$types"
+
+  export let data: PageData
+
+  // Coordinates from the URL path (e.g. /33.4484,-112.074), if any
+  const urlCoords = data.urlCoords
+
   let datetime: Date = new Date()
   
   // SVG circle references for GSAP animations
@@ -66,6 +73,27 @@
     datetime.getTime() - lastNoon.getTime() / 1000
   let solarData: suncalc.GetTimesResult
   let currentStardate = stardate(datetime)
+
+  // Shared by the URL override and the browser geolocation response
+  function applyCoords(lat: number, long: number) {
+    coords = { lat, long }
+    hasLocation = true
+    solarData = suncalc.getTimes(new Date(), lat, long)
+    if (new Date() < solarData.solarNoon) {
+      solarData = suncalc.getTimes(
+        new Date(Date.now() - 24 * 60 * 60 * 1000),
+        lat,
+        long
+      )
+    }
+    hemisphere = getHemisphere(lat)
+    summerSolstice = hemisphere === "North" ? juneSolstice : decemberSolstice
+  }
+
+  // Applied before dayOfYear below so the date ring uses the right solstice
+  if (urlCoords) {
+    applyCoords(urlCoords.lat, urlCoords.long)
+  }
 
   var dayOfYear =
     (Date.UTC(datetime.getFullYear(), datetime.getMonth(), datetime.getDate()) -
@@ -178,7 +206,7 @@
     refreshInterval = setInterval(function () {
       datetime = new Date()
       date360 = (dayOfYear / 365.25) * 359
-      if (geoEvents.length > 0) {
+      if (hasLocation) {
         solarData = suncalc.getTimes(new Date(), coords.lat, coords.long)
         if (new Date() < solarData.solarNoon) {
           solarData = suncalc.getTimes(
@@ -188,7 +216,7 @@
           )
         }
       }
-      lastNoon = solarData.solarNoon
+      lastNoon = solarData?.solarNoon
         ? solarData.solarNoon
         : new Date(
             datetime.getFullYear(),
@@ -198,14 +226,7 @@
             0,
             0
           )
-      if (new Date() < solarData.solarNoon) {
-        solarData = suncalc.getTimes(
-          new Date(Date.now() - 24 * 60 * 60 * 1000),
-          coords.lat,
-          coords.long
-        )
-      }
-      sunrise = solarData.sunrise
+      sunrise = solarData?.sunrise
         ? solarData.sunrise
         : new Date(
             datetime.getFullYear(),
@@ -215,7 +236,7 @@
             0,
             0
           )
-      sunset = solarData.sunset
+      sunset = solarData?.sunset
         ? solarData.sunset
         : new Date(
             datetime.getFullYear(),
@@ -300,6 +321,37 @@
     }, 9)
   })
 
+  // Shareable permalink for wherever the clock is currently pointed. Four
+  // decimals is ~11m — precise enough for the sun, vague enough to send to
+  // someone without handing over the house.
+  const share4 = (n: number) => Number(n.toFixed(4)).toString()
+  $: sharePath = `/${share4(coords.lat)},${share4(coords.long)}`
+  $: shareUrl = $page.url.origin + sharePath
+
+  let copyState: "idle" | "copied" | "manual" = "idle"
+  let copyTimer: ReturnType<typeof setTimeout>
+  let shareUrlText: HTMLSpanElement
+
+  async function copyShareUrl() {
+    clearTimeout(copyTimer)
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      copyState = "copied"
+      copyTimer = setTimeout(() => (copyState = "idle"), 1500)
+    } catch {
+      // writeText rejects when the document isn't focused, and is unavailable
+      // outside a secure context. Select the URL so it's one keystroke away
+      // rather than leaving a button that looks broken.
+      const range = document.createRange()
+      range.selectNodeContents(shareUrlText)
+      const selection = window.getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+      copyState = "manual"
+      copyTimer = setTimeout(() => (copyState = "idle"), 3000)
+    }
+  }
+
   function toggleHelp() {
     // toggle visibility of .help-overlay with quick GSAP animation
     let overlay = document.getElementsByClassName(
@@ -350,57 +402,44 @@
     if (refreshInterval) {
       clearInterval(refreshInterval)
     }
+    clearTimeout(copyTimer)
   })
 </script>
 
-<Geolocation
-  getPosition
-  on:position={(e) => {
-    geoEvents = [...geoEvents, e.detail]
-    if (!e.detail) return;
-    if (!e.detail.coords) return;
-    
-    // Quick fade in when location is obtained
-    if (!hasLocation && timeRingElement) {
-      gsap.to(timeRingElement, {
-        opacity: 1,
-        duration: 0.2,
-        ease: "power2.out"
-      })
-      
-      // Fade out the location warning
-      if (locationWarning) {
-        gsap.to(locationWarning, {
-          opacity: 0,
+{#if !urlCoords}
+  <Geolocation
+    getPosition
+    on:position={(e) => {
+      geoEvents = [...geoEvents, e.detail]
+      if (!e.detail) return;
+      if (!e.detail.coords) return;
+
+      // Quick fade in when location is obtained
+      if (!hasLocation && timeRingElement) {
+        gsap.to(timeRingElement, {
+          opacity: 1,
           duration: 0.2,
-          ease: "power2.in"
+          ease: "power2.out"
         })
+
+        // Fade out the location warning
+        if (locationWarning) {
+          gsap.to(locationWarning, {
+            opacity: 0,
+            duration: 0.2,
+            ease: "power2.in"
+          })
+        }
       }
-    }
-    
-    hasLocation = true // Mark that we have location
-    coords.lat = e.detail.coords.latitude
-    coords.long = e.detail.coords.longitude
-    solarData = suncalc.getTimes(
-      new Date(),
-      e.detail.coords.latitude,
-      e.detail.coords.longitude
-    )
-    if (new Date() < solarData.solarNoon) {
-      solarData = suncalc.getTimes(
-        new Date(Date.now() - 24 * 60 * 60 * 1000),
-        e.detail.coords.latitude,
-        e.detail.coords.longitude
-      )
-    }
-    hemisphere = getHemisphere(e.detail.coords.latitude)
-    summerSolstice = hemisphere === "North" ? juneSolstice : decemberSolstice
-  }}
-  on:error={(e) => {
-    geoEvents = [...geoEvents, e.detail]
-    console.log(e.detail) // GeolocationError
-  }}
-/>
+
+      applyCoords(e.detail.coords.latitude, e.detail.coords.longitude)
+    }}
+    on:error={(e) => {
+      geoEvents = [...geoEvents, e.detail]
+      console.log(e.detail) // GeolocationError
+    }}
+  />
+{/if}
 
 <div
   class="flex-col relative overflow-hidden"
@@ -540,12 +579,36 @@
       <p><span class="text-secondary">Sunset:</span> {sunset360deg}</p>
       <p class="text-xs opacity-70">Sunrise: {(sunrise.getTime() / 1000) % 86400}</p>
       <p class="text-xs opacity-70">Sunset: {(sunset.getTime() / 1000) % 86400}</p>
-      <p class="text-xs opacity-50 text-wrap break-all">coords: {JSON.stringify(coords)}</p>
+      <p class="text-xs opacity-50 text-wrap break-all">
+        coords: {JSON.stringify(coords)}
+        {#if urlCoords}<span class="text-secondary">(from URL)</span>{/if}
+      </p>
     </div>
   </div>
 </div>
-<footer class="text-center p-8 mt-12">
-  <a 
+<footer class="flex flex-col items-center gap-4 text-center p-8 mt-12">
+  {#if hasLocation}
+    <div class="flex flex-wrap items-center justify-center gap-2 max-w-full">
+      <a
+        href={sharePath}
+        class="px-4 py-2 rounded-xl backdrop-blur-sm bg-background/30 border border-foreground/10 hover:border-secondary/50 transition-all duration-300 font-mono text-sm md:text-base break-all"
+      >
+        <span class="text-secondary">Share this location:</span>
+        <span bind:this={shareUrlText}>{shareUrl}</span>
+      </a>
+      <button
+        on:click={copyShareUrl}
+        class="px-4 py-2 rounded-xl backdrop-blur-sm bg-background/30 border border-foreground/10 hover:border-primary/50 transition-all duration-300 text-sm md:text-base whitespace-nowrap"
+      >
+        {copyState === "copied"
+          ? "Copied"
+          : copyState === "manual"
+            ? "Press Ctrl+C"
+            : "Copy"}
+      </button>
+    </div>
+  {/if}
+  <a
     href="https://github.com/starspacegroup/spacetime-clock"
     class="inline-block px-6 py-3 rounded-xl backdrop-blur-sm bg-background/30 border border-foreground/10 hover:border-primary/50 transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-primary/20"
   >
