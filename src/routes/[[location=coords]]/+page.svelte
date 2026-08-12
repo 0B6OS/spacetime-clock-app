@@ -4,6 +4,7 @@
   import stardate from "stardate-converter"
   import suncalc from "suncalc"
   import getHemisphere from "$lib/getHemisphere"
+  import { getDateRingAngle, getSolarRingAngles } from "$lib/clockMath"
   import gsap from "gsap"
   import { page } from "$app/stores"
   import type { PageData } from "./$types"
@@ -69,8 +70,6 @@
     0
   )
 
-  let secondsSinceLastNoon: number =
-    datetime.getTime() - lastNoon.getTime() / 1000
   let solarData: suncalc.GetTimesResult
   let currentStardate = stardate(datetime)
 
@@ -90,22 +89,14 @@
     summerSolstice = hemisphere === "North" ? juneSolstice : decemberSolstice
   }
 
-  // Applied before dayOfYear below so the date ring uses the right solstice
+  // Applied before the date angle below so the ring uses the right solstice
   if (urlCoords) {
     applyCoords(urlCoords.lat, urlCoords.long)
   }
 
-  var dayOfYear =
-    (Date.UTC(datetime.getFullYear(), datetime.getMonth(), datetime.getDate()) -
-      Date.UTC(datetime.getFullYear(), 0, 0)) /
-    86400000
-  dayOfYear = Math.floor(
-    (datetime.getTime() - summerSolstice.getTime()) / (1000 * 60 * 60 * 24)
-  )
-
-  let date360 = (dayOfYear / 365.25) * 359
+  let date360 = getDateRingAngle(datetime, summerSolstice)
   let date360deg = date360 + "deg"
-  let date100prog = (dayOfYear / 365.25) * 100
+  let date100prog = (date360 / 359) * 100
   let time360 = 180 // Start at bottom (180 degrees)
   let time360deg = time360 + "deg"
   let sunrise360 = 0 // Start at top, will animate to actual position
@@ -175,7 +166,7 @@
       const dateCircumference = dateRadius * 2 * Math.PI
       
       // Animate date progress circle with smooth easing
-      const dateProgress = (dayOfYear / 365.25) * 100
+      const dateProgress = (date360 / 359) * 100
       const dateDash = (dateProgress * dateCircumference) / 100
       gsap.to(dateProgressCircle, {
         attr: {
@@ -205,7 +196,7 @@
     
     refreshInterval = setInterval(function () {
       datetime = new Date()
-      date360 = (dayOfYear / 365.25) * 359
+      date360 = getDateRingAngle(datetime, summerSolstice)
       if (hasLocation) {
         solarData = suncalc.getTimes(new Date(), coords.lat, coords.long)
         if (new Date() < solarData.solarNoon) {
@@ -249,10 +240,12 @@
       
       // Only calculate time360 if we have location
       if (hasLocation) {
-        secondsSinceLastNoon = Math.abs(
-          (datetime.getTime() - lastNoon.getTime()) / 1000
-        )
-        const targetTime360 = (secondsSinceLastNoon / 86400) * 359
+        const targetTime360 = getSolarRingAngles(
+          datetime,
+          lastNoon,
+          sunrise,
+          sunset
+        ).time
         
         // Animate from bottom (180) to target on first acquisition, following circular path
         if (!hasAnimatedIn) {
@@ -283,16 +276,9 @@
       
       // Calculate sunrise/sunset positions relative to solar noon (same as time360)
       // Sunrise is before noon (negative offset from noon), sunset is after noon (positive offset)
-      const secondsSinceSunriseNoon = (sunrise.getTime() - lastNoon.getTime()) / 1000
-      const secondsSinceSunsetNoon = (sunset.getTime() - lastNoon.getTime()) / 1000
-      
-      // Convert to degrees (0-360 range) and apply -90 offset to match visual coordinate system
-      let sunrise360Raw = ((secondsSinceSunriseNoon / 86400) * 360) - 90
-      let sunset360Raw = ((secondsSinceSunsetNoon / 86400) * 360) - 90
-      
-      // Normalize to 0-360 range
-      const targetSunrise360 = ((sunrise360Raw % 360) + 360) % 360
-      const targetSunset360 = ((sunset360Raw % 360) + 360) % 360
+      const solarAngles = getSolarRingAngles(datetime, lastNoon, sunrise, sunset)
+      const targetSunrise360 = solarAngles.sunrise
+      const targetSunset360 = solarAngles.sunset
       
       // Animate sunrise/sunset on first acquisition
       if (hasLocation && !hasAnimatedSunriseSunset) {
