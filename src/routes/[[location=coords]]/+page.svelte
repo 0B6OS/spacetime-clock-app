@@ -160,8 +160,10 @@
       const dateSize = dateSvg.clientWidth || 384 // fallback to md size
       const timeSize = timeSvg.clientWidth || 384
       
-      const dateRadius = (dateSize - 20) / 2 // stroke-width is 20px
-      const timeRadius = (timeSize - 33) / 2 // stroke-width is 33px
+      const dateK = dateSize / 384 // strokes scale with the donut
+      const timeK = timeSize / 384
+      const dateRadius = (dateSize - 20 * dateK) / 2
+      const timeRadius = (timeSize - 33 * timeK) / 2
       
       const dateCircumference = dateRadius * 2 * Math.PI
       
@@ -178,7 +180,7 @@
       
       // Animate sun marker position
       const angle = (time360 - 90) * (Math.PI / 180) // Convert to radians, offset by -90 for top
-      const markerRadius = timeRadius + (33 / 2) // Position on the middle of the stroke width
+      const markerRadius = timeRadius + (33 * timeK / 2) // Position on the middle of the stroke width
       const centerX = timeSize / 2
       const centerY = timeSize / 2
       const markerX = centerX + markerRadius * Math.cos(angle)
@@ -193,6 +195,7 @@
     setTimeout(() => {
       updateCircleProgress()
     }, 100)
+    window.addEventListener("resize", updateCircleProgress)
     
     refreshInterval = setInterval(function () {
       datetime = new Date()
@@ -462,14 +465,14 @@
       class="m-auto md:flex space-x-0 md:space-x-8 space-y-8 md:space-y-0 items-center justify-center text-center perspective-container"
     >
       <div 
-        class="daydonut h-60 w-60 md:h-96 md:w-96 rounded-full ring-glow hover-float" 
+        class="daydonut donut-size rounded-full ring-glow hover-float" 
         bind:this={dateRingElement}
         on:mouseenter={() => handleRingHover(dateRingElement, true)}
         on:mouseleave={() => handleRingHover(dateRingElement, false)}
         role="img"
         aria-label="Date ring showing day of year progress"
       >
-        <svg class="circular-progress-date h-60 w-60 md:h-96 md:w-96 drop-shadow-2xl">
+        <svg class="circular-progress-date donut-size drop-shadow-2xl">
           <defs>
             <filter id="glow-date">
               <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
@@ -489,12 +492,12 @@
           <circle class="fg" bind:this={dateProgressCircle}></circle>
         </svg>
 
-        <div class="flex items-center justify-center h-full text-6xl" style="color: hsl(127deg, 20%, 40%);">
+        <div class="flex items-center justify-center h-full donut-text" style="color: hsl(127deg, 20%, 40%);">
           {date360.toFixed(0)}
         </div>
       </div>
       <div 
-        class="timedonut h-60 w-60 md:h-96 md:w-96 rounded-full ring-glow hover-float" 
+        class="timedonut donut-size rounded-full ring-glow hover-float" 
         bind:this={timeRingElement} 
         style="opacity: 1; background: {timeRingBackground};"
         on:mouseenter={() => handleRingHover(timeRingElement, true)}
@@ -502,7 +505,7 @@
         role="img"
         aria-label="Time ring showing current time position"
       >
-        <svg class="circular-progress-time h-60 w-60 md:h-96 md:w-96 drop-shadow-2xl" viewBox="0 0 384 384">
+        <svg class="circular-progress-time donut-size drop-shadow-2xl">
           <defs>
             <filter id="glow-sun">
               <feGaussianBlur stdDeviation="6" result="coloredBlur"/>
@@ -522,7 +525,7 @@
         </svg>
 
         <div
-          class="flex items-center h-full w-full justify-center text-3xl md:text-6xl timeindicator"
+          class="flex items-center h-full w-full justify-center donut-text timeindicator"
         >
           <div bind:this={timeNumberText} style="opacity: 0; color: hsl(310deg, 20%, 50%);">{time360.toFixed(2)}</div>
         </div>
@@ -609,6 +612,22 @@
 <input type="hidden" bind:value={sunset360deg} />
 
 <style>
+  :global(:root) {
+    --d: min(calc(100vw - 60px), calc((100vh - 100px) / 2));
+  }
+  @media (min-width: 768px) {
+    :global(:root) {
+      --d: min(calc((100vw - 120px) / 2), calc(100vh - 60px));
+    }
+  }
+  .donut-size {
+    --k: calc(var(--d) / 384);
+    width: var(--d);
+    height: var(--d);
+  }
+  .donut-text {
+    font-size: calc(var(--d) * 0.16);
+  }
   .particles-bg {
     position: fixed;
     top: 0;
@@ -693,8 +712,8 @@
   .circular-progress-date circle {
     cx: 50%;
     cy: 50%;
-    r: calc((100% - 20px) / 2);
-    stroke-width: 20px;
+    r: calc((100% - var(--k) * 20) / 2);
+    stroke-width: calc(var(--k) * 20);
     fill: none;
     stroke-linecap: round;
     transition: stroke 0.3s ease;
@@ -703,8 +722,8 @@
   .circular-progress-date circle.outer-bg {
     cx: 50%;
     cy: 50%;
-    r: calc(50% - 10px);
-    stroke-width: 20px;
+    r: calc(50% - var(--k) * 10);
+    stroke-width: calc(var(--k) * 20);
     fill: none;
     stroke: theme("colors.background");
   }
@@ -759,8 +778,8 @@
   .circular-progress-time circle.outer-bg {
     cx: 50%;
     cy: 50%;
-    r: calc(50% - 16.5px);
-    stroke-width: 33px;
+    r: calc(50% - var(--k) * 16.5);
+    stroke-width: calc(var(--k) * 33);
     fill: none;
     stroke: theme("colors.background");
   }
@@ -768,14 +787,14 @@
   .circular-progress-time circle.bg {
     cx: 50%;
     cy: 50%;
-    r: calc((100% - 33px) / 2);
-    stroke-width: 33px;
+    r: calc((100% - var(--k) * 33) / 2);
+    stroke-width: calc(var(--k) * 33);
     fill: none;
     stroke: transparent;
   }
 
   .circular-progress-time circle.sun-marker {
-    r: 24px;
+    r: calc(var(--k) * 24);
     fill: theme("colors.sun");
     stroke: none;
     filter: drop-shadow(0 0 9px theme("colors.sun"));
