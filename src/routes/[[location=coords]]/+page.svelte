@@ -3,6 +3,7 @@
   import Geolocation from "svelte-geolocation"
   import stardate from "stardate-converter"
   import suncalc from "suncalc"
+  import tzlookup from "tz-lookup"
   import getHemisphere from "$lib/getHemisphere"
   import { getDateRingAngle, getSolarRingAngles } from "$lib/clockMath"
   import gsap from "gsap"
@@ -43,6 +44,31 @@
   let geoEvents: any = []
   let coords = { lat: 0, long: 0 }
   let hasLocation = false // Track if we have location data
+
+  // IANA timezone of the location, and the current time there
+  let timeZone = ""
+  $: {
+    try {
+      timeZone = hasLocation ? tzlookup(coords.lat, coords.long) : ""
+    } catch {
+      timeZone = ""
+    }
+  }
+  $: localParts = timeZone
+    ? new Intl.DateTimeFormat("en-GB", {
+        timeZone,
+        hour12: false,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        timeZoneName: "short"
+      })
+        .formatToParts(datetime)
+        .reduce((o, p) => ((o[p.type] = p.value), o), {} as Record<string, string>)
+    : null
   let hasAnimatedIn = false // Track if we've done the initial animation
   let hasAnimatedSunriseSunset = false // Track if sunrise/sunset have been animated
   let lastNoon: Date = new Date(
@@ -541,7 +567,18 @@
     </div>
   {/if}
 
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full max-w-[110rem] mx-auto px-6 md:px-12 mt-12">
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 w-full max-w-[110rem] mx-auto px-6 md:px-12 mt-12">
+    {#if localParts}
+      <div class="info-card info-text">
+        <div class="info-label">Local time</div>
+        <div class="info-value font-mono tabular-nums">
+          {localParts.hour === "24" ? "00" : localParts.hour}<span class="text-accent">:</span>{localParts.minute}<span class="text-accent">:</span>{localParts.second}
+        </div>
+        <div class="info-sub font-mono tabular-nums">{localParts.year}/{localParts.month}/{localParts.day} · {localParts.timeZoneName}</div>
+        <div class="info-sub text-sm">{timeZone.replace(/_/g, " ")}</div>
+      </div>
+    {/if}
+
     <div class="info-card info-text" bind:this={utcTimeText}>
       <div class="info-label">UTC / GMT</div>
       <div class="info-value font-mono tabular-nums">
@@ -840,7 +877,7 @@
     color: hsl(var(--accent));
   }
   .info-value {
-    font-size: clamp(2.5rem, 4.5vw, 5.5rem);
+    font-size: clamp(2.25rem, 3.2vw, 4.5rem);
     font-weight: 300;
     line-height: 1.1;
   }
