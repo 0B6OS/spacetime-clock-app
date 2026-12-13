@@ -42,6 +42,7 @@
   },
   "type": "module",
   "dependencies": {
+    "@resvg/resvg-wasm": "^2.6.2",
     "gsap": "^3.13.0",
     "tz-lookup": "^6.1.25"
   }

@@ -5,6 +5,7 @@
   import suncalc from "suncalc"
   import tzlookup from "tz-lookup"
   import PlanetDiagram from "$lib/PlanetDiagram.svelte"
+  import SocialMeta from "$lib/SocialMeta.svelte"
   import getHemisphere from "$lib/getHemisphere"
   import { getDateRingAngle, getSolarRingAngles } from "$lib/clockMath"
   import gsap from "gsap"
@@ -55,6 +56,30 @@
       timeZone = ""
     }
   }
+  // HH:MM for a moment, in the place's timezone or in UTC; "" when there is no such moment
+  // (polar day or night).
+  const hhmm = (d: Date, tz: string) =>
+    !d || Number.isNaN(d.getTime())
+      ? ""
+      : new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour12: false, hour: "2-digit", minute: "2-digit" }).format(d)
+  $: sunTimes = hasLocation
+    ? [
+        { name: "Sunrise", deg: sunrise360deg, date: sunrise, color: "hsl(var(--daytime))" },
+        { name: "Sunset", deg: sunset360deg, date: sunset, color: "hsl(var(--secondary))" }
+      ].map((e) => ({
+        ...e,
+        local: hhmm(e.date, timeZone || "UTC"),
+        utc: hhmm(e.date, "UTC")
+      }))
+    : []
+
+  // "EST", "PDT", ... (en-US gives the familiar names where en-GB gives "GMT-5")
+  $: tzAbbr = timeZone
+    ? new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "short" })
+        .formatToParts(datetime)
+        .find((p) => p.type === "timeZoneName")?.value ?? ""
+    : ""
+
   $: localParts = timeZone
     ? new Intl.DateTimeFormat("en-GB", {
         timeZone,
@@ -422,6 +447,8 @@
   })
 </script>
 
+<SocialMeta origin={$page.url.origin} coords={urlCoords} />
+
 {#if !urlCoords}
   <Geolocation
     getPosition
@@ -575,7 +602,7 @@
         <div class="info-value font-mono tabular-nums">
           {localParts.hour === "24" ? "00" : localParts.hour}<span class="text-accent">:</span>{localParts.minute}<span class="text-accent">:</span>{localParts.second}
         </div>
-        <div class="info-sub font-mono tabular-nums">{localParts.year}/{localParts.month}/{localParts.day} · {localParts.timeZoneName}</div>
+        <div class="info-sub font-mono tabular-nums">{localParts.year}/{localParts.month}/{localParts.day} · {tzAbbr}</div>
         <div class="info-sub text-sm">{timeZone.replace(/_/g, " ")}</div>
       </div>
     {/if}
@@ -605,15 +632,17 @@
 
     <div class="info-card" bind:this={sunriseInfo}>
       <div class="info-label">Sun on the time ring</div>
-      <div class="flex items-baseline justify-center gap-10">
-        <div>
-          <div class="info-value font-mono tabular-nums" style="color: hsl(var(--daytime));">{sunrise360deg.replace("deg", "°")}</div>
-          <div class="info-sub">Sunrise</div>
-        </div>
-        <div>
-          <div class="info-value font-mono tabular-nums text-secondary">{sunset360deg.replace("deg", "°")}</div>
-          <div class="info-sub">Sunset</div>
-        </div>
+      <div class="flex items-start justify-center gap-10">
+        {#each hasLocation ? sunTimes : [{ name: "Sunrise", deg: sunrise360deg, color: "hsl(var(--daytime))", local: "", utc: "" }, { name: "Sunset", deg: sunset360deg, color: "hsl(var(--secondary))", local: "", utc: "" }] as e}
+          <div>
+            <div class="info-value font-mono tabular-nums" style="color: {e.color};">{e.deg.replace("deg", "°")}</div>
+            <div class="info-sub">{e.name}</div>
+            {#if e.local || e.utc}
+              <div class="sun-time font-mono tabular-nums">{e.local} <span>{tzAbbr || "local"}</span></div>
+              <div class="sun-time font-mono tabular-nums">{e.utc} <span>UTC</span></div>
+            {/if}
+          </div>
+        {/each}
       </div>
       <details class="info-details">
         <summary>Details</summary>
@@ -902,6 +931,15 @@
   .info-sub {
     font-size: clamp(1rem, 1.5vw, 1.75rem);
     opacity: 0.7;
+  }
+  .sun-time {
+    white-space: nowrap;
+    font-size: clamp(1rem, 1.5vw, 1.7rem);
+  }
+  .sun-time span {
+    font-size: 0.7em;
+    opacity: 0.6;
+    letter-spacing: 0.1em;
   }
   .info-details {
     margin-top: 0.75rem;
