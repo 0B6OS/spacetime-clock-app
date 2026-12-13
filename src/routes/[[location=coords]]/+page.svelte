@@ -462,7 +462,7 @@
       </div>
     </div>
     <div
-      class="m-auto md:flex space-x-0 md:space-x-8 space-y-8 md:space-y-0 items-center justify-center text-center perspective-container"
+      class="m-auto flex flex-col md:flex-row items-center justify-center text-center perspective-container ring-gap"
     >
       <div 
         class="daydonut donut-size rounded-full ring-glow hover-float" 
@@ -627,12 +627,17 @@
 
 <style>
   :global(:root) {
-    --d: min(calc(100vw - 120px), calc((100vh - 160px) / 2));
+    --d: min(calc((100vw - 120px) / 1.15), calc((100vh - 160px) / 2.4));
   }
   @media (min-width: 768px) {
     :global(:root) {
-      --d: min(calc((100vw - 200px) / 2), calc(100vh - 140px));
+      --d: min(calc((100vw - 140px) / 2.4), calc((100vh - 140px) / 1.15));
     }
+  }
+  /* Space between the rings: wide enough that the sun marker (which hangs
+     outside the time ring) and the hover lift can never touch the other ring. */
+  .ring-gap {
+    gap: calc(var(--d) * 0.2);
   }
   .donut-size {
     --k: calc(var(--d) / 384);
