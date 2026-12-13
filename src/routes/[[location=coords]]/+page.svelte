@@ -4,6 +4,7 @@
   import stardate from "stardate-converter"
   import suncalc from "suncalc"
   import tzlookup from "tz-lookup"
+  import PlanetDiagram from "$lib/PlanetDiagram.svelte"
   import getHemisphere from "$lib/getHemisphere"
   import { getDateRingAngle, getSolarRingAngles } from "$lib/clockMath"
   import gsap from "gsap"
@@ -567,7 +568,7 @@
     </div>
   {/if}
 
-  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 w-full max-w-[110rem] mx-auto px-6 md:px-12 mt-12">
+  <div class="flex flex-wrap justify-center gap-6 w-full max-w-[110rem] mx-auto px-6 md:px-12 mt-12">
     {#if localParts}
       <div class="info-card info-text">
         <div class="info-label">Local time</div>
@@ -624,6 +625,18 @@
         </p>
       </details>
     </div>
+  </div>
+
+  <div class="mt-16">
+    <PlanetDiagram
+      {time360}
+      {date360}
+      lat={coords.lat}
+      {hasLocation}
+      south={hemisphere === "South"}
+      {sunrise360}
+      {sunset360}
+    />
   </div>
 </div>
 <footer class="flex flex-col items-center gap-5 text-center px-6 py-12 mt-8">
@@ -857,6 +870,10 @@
   }
 
   .info-card {
+    flex: 1 1 22rem;
+    max-width: 36rem;
+    min-width: 0;
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -877,7 +894,8 @@
     color: hsl(var(--accent));
   }
   .info-value {
-    font-size: clamp(2.25rem, 3.2vw, 4.5rem);
+    font-size: min(4.5rem, 13cqw);
+    white-space: nowrap;
     font-weight: 300;
     line-height: 1.1;
   }
