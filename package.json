@@ -9,7 +9,7 @@
     "preview": "npm run build && wrangler pages dev .svelte-kit/cloudflare",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-    "test": "vitest run",
+    "test": "svelte-kit sync && vitest run",
     "deploy": "npm run build && wrangler pages deploy .svelte-kit/cloudflare",
     "build-cf-types": "wrangler types src/worker-configuration.d.ts"
   },
