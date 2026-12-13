@@ -533,61 +533,75 @@
     </div>
   </div>
 
-  <div class="flex items-center justify-center text-2xl md:text-4xl p-8 font-light tracking-wide info-text" bind:this={utcTimeText}>
-    <div class="backdrop-blur-sm bg-background/30 px-6 py-3 rounded-2xl shadow-xl border border-foreground/10">
-      {datetime.getUTCFullYear() +
-        "/" +
-        (datetime.getUTCMonth() + 1).toString().padStart(2, "0") +
-        "/" +
-        datetime.getUTCDate().toString().padStart(2, "0")}
-      <span class="mx-2 text-accent">•</span>
-      {datetime.getUTCHours().toString().padStart(2, "0")}:{datetime
-        .getUTCMinutes()
-        .toString()
-        .padStart(2, "0")}:{datetime.getUTCSeconds().toString().padStart(2, "0")}
-      <span class="text-primary ml-2 text-xl md:text-2xl">UTC/GMT</span>
-    </div>
-  </div>
-  <div class="flex items-center justify-center text-2xl md:text-4xl font-light mb-8 info-text" bind:this={stardateText}>
-    <div class="backdrop-blur-sm bg-background/30 px-6 py-3 rounded-2xl shadow-xl border border-foreground/10">
-      <span class="text-accent">Stardate:</span> <span class="font-mono text-primary">{currentStardate}</span>
-    </div>
-  </div>
   {#if !hasLocation}
-    <div class="flex items-center justify-center text-lg md:text-2xl text-yellow-400 mt-4 animate-pulse" bind:this={locationWarning}>
-      <div class="backdrop-blur-sm bg-yellow-900/20 px-6 py-3 rounded-2xl shadow-xl border border-yellow-400/30">
-        ⚠️ Waiting for location... Time ring at 0° (midnight)
+    <div class="flex items-center justify-center text-xl md:text-3xl text-yellow-400 mt-10 px-6 animate-pulse" bind:this={locationWarning}>
+      <div class="backdrop-blur-sm bg-yellow-900/20 px-8 py-4 rounded-3xl shadow-xl border border-yellow-400/30 text-center">
+        ⚠️ Waiting for location… the time ring sits at 0° (midnight)
       </div>
     </div>
   {/if}
-  <div
-    class="flex flex-col items-center justify-center text-sm md:text-lg max-w-screen-md mx-auto opacity-50 hover:opacity-100 transition-opacity duration-500 p-4" bind:this={sunriseInfo}
-  >
-    <div class="backdrop-blur-sm bg-background/20 px-4 py-2 rounded-xl space-y-1">
-      <p><span class="text-secondary">Sunrise:</span> {sunrise360deg}</p>
-      <p><span class="text-secondary">Sunset:</span> {sunset360deg}</p>
-      <p class="text-xs opacity-70">Sunrise: {(sunrise.getTime() / 1000) % 86400}</p>
-      <p class="text-xs opacity-70">Sunset: {(sunset.getTime() / 1000) % 86400}</p>
-      <p class="text-xs opacity-50 text-wrap break-all">
-        coords: {JSON.stringify(coords)}
-        {#if urlCoords}<span class="text-secondary">(from URL)</span>{/if}
-      </p>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full max-w-[110rem] mx-auto px-6 md:px-12 mt-12">
+    <div class="info-card info-text" bind:this={utcTimeText}>
+      <div class="info-label">UTC / GMT</div>
+      <div class="info-value font-mono tabular-nums">
+        {datetime.getUTCHours().toString().padStart(2, "0")}<span class="text-accent">:</span>{datetime
+          .getUTCMinutes()
+          .toString()
+          .padStart(2, "0")}<span class="text-accent">:</span>{datetime.getUTCSeconds().toString().padStart(2, "0")}
+      </div>
+      <div class="info-sub font-mono tabular-nums">
+        {datetime.getUTCFullYear() +
+          "/" +
+          (datetime.getUTCMonth() + 1).toString().padStart(2, "0") +
+          "/" +
+          datetime.getUTCDate().toString().padStart(2, "0")}
+      </div>
+    </div>
+
+    <div class="info-card info-text" bind:this={stardateText}>
+      <div class="info-label">Stardate</div>
+      <div class="info-value font-mono tabular-nums text-primary">{currentStardate}</div>
+      <div class="info-sub">Days from the Star Trek epoch</div>
+    </div>
+
+    <div class="info-card" bind:this={sunriseInfo}>
+      <div class="info-label">Sun on the time ring</div>
+      <div class="flex items-baseline justify-center gap-10">
+        <div>
+          <div class="info-value font-mono tabular-nums" style="color: hsl(var(--daytime));">{sunrise360deg.replace("deg", "°")}</div>
+          <div class="info-sub">Sunrise</div>
+        </div>
+        <div>
+          <div class="info-value font-mono tabular-nums text-secondary">{sunset360deg.replace("deg", "°")}</div>
+          <div class="info-sub">Sunset</div>
+        </div>
+      </div>
+      <details class="info-details">
+        <summary>Details</summary>
+        <p>Sunrise {(sunrise.getTime() / 1000) % 86400} s into the UTC day</p>
+        <p>Sunset {(sunset.getTime() / 1000) % 86400} s into the UTC day</p>
+        <p class="break-all">
+          Location {JSON.stringify(coords)}
+          {#if urlCoords}<span class="text-secondary">(from URL)</span>{/if}
+        </p>
+      </details>
     </div>
   </div>
 </div>
-<footer class="flex flex-col items-center gap-4 text-center p-8 mt-12">
+<footer class="flex flex-col items-center gap-5 text-center px-6 py-12 mt-8">
   {#if hasLocation}
     <div class="flex flex-wrap items-center justify-center gap-2 max-w-full">
       <a
         href={sharePath}
-        class="px-4 py-2 rounded-xl backdrop-blur-sm bg-background/30 border border-foreground/10 hover:border-secondary/50 transition-all duration-300 font-mono text-sm md:text-base break-all"
+        class="px-6 py-4 rounded-2xl backdrop-blur-sm bg-background/30 border border-foreground/10 hover:border-secondary/50 transition-all duration-300 font-mono text-base md:text-xl break-all"
       >
         <span class="text-secondary">Share this location:</span>
         <span bind:this={shareUrlText}>{shareUrl}</span>
       </a>
       <button
         on:click={copyShareUrl}
-        class="px-4 py-2 rounded-xl backdrop-blur-sm bg-background/30 border border-foreground/10 hover:border-primary/50 transition-all duration-300 text-sm md:text-base whitespace-nowrap"
+        class="px-6 py-4 rounded-2xl backdrop-blur-sm bg-background/30 border border-foreground/10 hover:border-primary/50 transition-all duration-300 text-base md:text-xl whitespace-nowrap"
       >
         {copyState === "copied"
           ? "Copied"
@@ -599,9 +613,9 @@
   {/if}
   <a
     href="https://github.com/starspacegroup/spacetime-clock"
-    class="inline-block px-6 py-3 rounded-xl backdrop-blur-sm bg-background/30 border border-foreground/10 hover:border-primary/50 transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-primary/20"
+    class="inline-block px-8 py-4 rounded-2xl backdrop-blur-sm bg-background/30 border border-foreground/10 hover:border-primary/50 transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-primary/20"
   >
-    <span class="text-lg">Open Source on GitHub</span>
+    <span class="text-xl md:text-2xl">Open Source on GitHub</span>
   </a>
 </footer>
 
@@ -800,6 +814,47 @@
     filter: drop-shadow(0 0 9px theme("colors.sun"));
   }
 
+  .info-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 2rem 1.5rem;
+    border-radius: 1.5rem;
+    text-align: center;
+    background: hsla(var(--background), 0.3);
+    border: 1px solid hsla(var(--foreground), 0.1);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  }
+  .info-label {
+    font-size: clamp(0.9rem, 1.1vw, 1.25rem);
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: hsl(var(--accent));
+  }
+  .info-value {
+    font-size: clamp(2.5rem, 4.5vw, 5.5rem);
+    font-weight: 300;
+    line-height: 1.1;
+  }
+  .info-sub {
+    font-size: clamp(1rem, 1.5vw, 1.75rem);
+    opacity: 0.7;
+  }
+  .info-details {
+    margin-top: 0.75rem;
+    font-size: 0.9rem;
+    opacity: 0.5;
+  }
+  .info-details summary {
+    cursor: pointer;
+  }
+  .info-details:hover,
+  .info-details[open] {
+    opacity: 0.9;
+  }
   .info-text {
     animation: fadeInUp 1s ease-out;
   }
