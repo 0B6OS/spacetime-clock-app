@@ -613,11 +613,11 @@
 
 <style>
   :global(:root) {
-    --d: min(calc(100vw - 60px), calc((100vh - 100px) / 2));
+    --d: min(calc(100vw - 120px), calc((100vh - 160px) / 2));
   }
   @media (min-width: 768px) {
     :global(:root) {
-      --d: min(calc((100vw - 120px) / 2), calc(100vh - 60px));
+      --d: min(calc((100vw - 200px) / 2), calc(100vh - 140px));
     }
   }
   .donut-size {
