@@ -211,7 +211,7 @@
         <line x1={A.cx} y1={A.cy} x2={you.x} y2={you.y} stroke="hsl(310deg 100% 60% / 0.6)" stroke-width="2" />
         <circle cx={you.x} cy={you.y} r="15" fill="hsl(310deg 100% 50%)" style="filter: drop-shadow(0 0 8px hsl(310deg 100% 50%))" />
         <circle cx={you.x} cy={you.y} r="5" fill="white" />
-        <text x={you.x} y={you.y - 24} text-anchor="middle" class="svg-label strong">You · {time360.toFixed(0)}°</text>
+        <text x={you.x} y={you.y - 24} text-anchor="middle" class="svg-label strong">You · {time360.toFixed(2)}°</text>
       {/if}
 
       <!-- which way it spins -->
@@ -223,7 +223,7 @@
     <p class="panel-text">
       {#if hasLocation}
         Your place is the dot. At <b>solar noon</b> it faces the sun, at the top. It has since turned
-        <b class="text-secondary">{time360.toFixed(0)}°</b>, so the sun's clock reads <b>{solarClock}</b>. The amber part of your circle is where you are in daylight.
+        <b class="text-secondary">{time360.toFixed(2)}°</b>, so the sun's clock reads <b>{solarClock}</b>. The amber part of your circle is where you are in daylight.
         The sun marker on the time ring shows exactly this angle.
       {:else}
         Once we know where you are, your place appears here as a dot. At solar noon it faces the sun, at the top, and the time ring marks how far it has turned since.
